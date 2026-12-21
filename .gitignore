@@ -7,3 +7,12 @@ coverage
 playwright-report
 test-results
 *.local
+
+# Android (Kotlin) app
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+android/captures/
+*.iml

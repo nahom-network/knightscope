@@ -6,6 +6,16 @@ KnightScope is a private, browser-powered chess analysis platform. It imports a 
 
 The engine runs inside the user's browser in Web Workers. In production, **Cloudflare Pages** serves the static application only, and a separate **Cloudflare API Worker** handles only the narrow, caching Chess.com data proxy — neither evaluates chess positions.
 
+## Native Android app (Kotlin)
+
+A native Kotlin / Jetpack Compose mobile app lives in [`android/`](android/README.md) with the same KnightScope concept and a distinct phone-first design:
+
+- **Direct device → Chess.com fetching** — the app calls `api.chess.com` over HTTPS directly from the phone. No KnightScope server, proxy or account is involved; responses are cached locally and remain browsable offline.
+- **Fully offline analysis** — a built-in pure-Kotlin alpha-beta engine (iterative deepening, quiescence, MultiPV, mate scores) reviews games, grades moves, powers FEN Studio, mistake practice and the Coach arena without a connection.
+- **Feature set** — Chess.com browser, PGN import/export, FEN Studio, move classifications, accuracy report, evaluation graph, critical moments, Practice Your Mistakes, Coach arena with optional voice, local library, themes/board palettes, and local ENGINE settings.
+
+See [`android/README.md`](android/README.md) for build and test commands (`./gradlew testDebugUnitTest`, `./gradlew assembleDebug`).
+
 ---
 
 ## Highlights
