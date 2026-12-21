@@ -397,3 +397,14 @@ No external network is needed for unit tests. The Chess.com browser test uses th
 - The opening book identifies named prefixes from the Lichess ECO dataset; uncommon transpositions or unnamed lines fall back to PGN headers or “Unknown opening”.
 - The FEN editor sets the en-passant field to `-`; paste a full FEN if you need an en-passant target square.
 - Chess.com username lookups require internet access and depend on the public API being reachable; PGN and FEN analysis remain fully local.
+
+## Releases
+
+Android release APKs are built, signed, minified with R8 and attached to GitHub Releases automatically when a version tag is pushed:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow lives at `.github/workflows/android-release.yml` and uses the repository signing secrets documented in [`android/README.md`](android/README.md).

@@ -68,3 +68,34 @@ The mobile UI deliberately differs from the web app's desktop workspace: a dark 
 ## Engine honesty note
 
 The web app uses Stockfish 19 Lite WASM. On Android this project ships a self-contained pure-Kotlin search engine (`ChessEngine.kt`) so that analysis works on every device and ABI entirely offline with no downloaded binaries. It is a real engine (not scripted evaluations), but it is not Stockfish and its playing strength/depth is correspondingly modest. The engine preset labels and review depths reflect that.
+
+## Releases (signed + minified on tag push)
+
+The GitHub Actions workflow [`.github/workflows/android-release.yml`](../.github/workflows/android-release.yml) builds and publishes the Android APK whenever a version tag is pushed:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+What the workflow does:
+
+1. Derives `versionName` from the tag (`v1.2.3` → `1.2.3`) and `versionCode` from semver (`10203`).
+2. Decodes the release keystore from the `ANDROID_KEYSTORE_BASE64` repository secret.
+3. Runs the unit tests and `:app:assembleRelease` with R8 minification, resource shrinking and signing enabled.
+4. Verifies the APK with `apksigner` and checks that it is not debuggable and that the R8 mapping file exists.
+5. Creates the GitHub Release for the tag with:
+   - `KnightScope-vX.Y.Z.apk`
+   - `KnightScope-vX.Y.Z.apk.sha256`
+   - `KnightScope-vX.Y.Z-mapping.txt`
+
+Required repository secrets (configured on the repository, never committed):
+
+| Secret | Purpose |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded PKCS12/JKS release keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+
+Pre-release tags such as `v1.1.0-beta.1` are published as GitHub pre-releases. Unsigned builds can still be reproduced locally with `./gradlew :app:assembleRelease` when the signing environment variables are not set.

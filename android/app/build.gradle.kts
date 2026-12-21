@@ -10,19 +10,39 @@ android {
     namespace = "com.knightscope.mobile"
     compileSdk = 35
 
+    val releaseVersionName = providers.gradleProperty("versionName").orElse("1.0.0").get()
+    val releaseVersionCode = providers.gradleProperty("versionCode").orElse("1").get().toInt()
+    val keystoreFile = System.getenv("KEYSTORE_FILE")
+    val hasReleaseSigning = !keystoreFile.isNullOrBlank() && file(keystoreFile).exists()
+
     defaultConfig {
         applicationId = "com.knightscope.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystoreFile!!)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
