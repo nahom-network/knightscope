@@ -819,7 +819,11 @@ export function AnalysisPage() {
         </div>
       </section>
       {preferences.coachMode && (
-        <CoachPanel lesson={coachLesson} practiceHref={analysis?.status === 'complete' ? `/practice/${game.id}` : undefined} />
+        <CoachPanel
+          lesson={coachLesson}
+          practiceHref={analysis?.status === 'complete' ? `/practice/${game.id}` : undefined}
+          voiceEnabled={preferences.coachVoice && preferences.soundEnabled}
+        />
       )}
       <MoveInsightCard move={insightMove} ply={viewPly} />
     </div>

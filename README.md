@@ -21,8 +21,8 @@ The engine runs inside the user's browser in Web Workers. In production, **Cloud
 - **Alternative exploration** — try any legal move without altering the main game; compare the original continuation with the live-evaluated alternative; undo/redo inside the line and return to the game in one click.
 - **Full review dashboard** — accuracy, average centipawn loss, classification counts for both sides, opening, final evaluation, critical moments, synchronized evaluation graph / board / move list, and standalone HTML report export.
 - **Practice Your Mistakes** — mistakes become training positions, the engine's move is hidden, each attempt is evaluated by Stockfish, feedback explains why the solution is better, original move consequence is shown, retries are unlimited, progress and first-try score persist locally.
-- **Play Coach mode (`/coach`)** — play a live game against a local Stockfish bot at three strengths (Beginner, Club, Strong). Every move is graded; blunders and missed wins trigger a playful roast plus the better move and the exact future Stockfish sequence, including when that line would have forced checkmate. Supports playing as White or Black, move history with classification icons, sound toggle and New game.
-- **Coach mode** — a teaching layer for the analysis workspace and full review with Chess.com-style conversational coaching: praise and encouragement after good moves, gentle “let’s find a better idea” prompts after mistakes, think-first questions with revealable answers, move-classification icons, opening guidance, a three-point game notebook and an optional **Listen to coach** speech-synthesis button. Also adds move sounds across analysis, review, practice, FEN Studio and the landing study.
+- **Play Coach mode (`/coach`)** — play a live game against a local Stockfish bot at three strengths (Beginner, Club, Strong). Every move is graded; blunders and missed wins trigger a playful roast plus the better move and the exact future Stockfish sequence, including when that line would have forced checkmate. Coach feedback and lessons are read aloud automatically with browser speech synthesis (toggleable with **Coach voice**), plus **Listen to coach** / stop controls. Supports playing as White or Black, move history with classification icons, sound toggle and New game.
+- **Coach mode** — a teaching layer for the analysis workspace and full review with Chess.com-style conversational coaching (and automatic voice narration when **Coach voice** is enabled): praise and encouragement after good moves, gentle “let’s find a better idea” prompts after mistakes, think-first questions with revealable answers, move-classification icons, opening guidance, a three-point game notebook and an optional **Listen to coach** speech-synthesis button. Also adds move sounds across analysis, review, practice, FEN Studio and the landing study.
 - **Move classification icons** — Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Missed win, Missed opportunity and Forced each have a distinct icon in the move list, move insight card, review statistics/critical moments, practice list and coach lesson badge.
 - **Analyzed-player orientation** — Chess.com games automatically put the looked-up player at the bottom of the board in analysis, review and game details; manual board flips are never overridden for that game.
 - **Local-first storage** — games, analyses and reviewed-game tracking (`reviewedAt`, `lastViewedAt`) in IndexedDB, preferences and practice progress in `localStorage`. The library includes a dedicated **Reviewed games** shelf showing which analyses are done and whether you already opened each review. No accounts, no uploads, no analytics.
@@ -284,7 +284,7 @@ The Pages project `knightscope` already exists (created once, with `--force`, to
 
 - **https://knightscope.pages.dev** — `200 text/html` on `/`; deep links (`/review/...`, `/games`) return the SPA shell; CSP/COOP/COEP headers present; `crossOriginIsolated === true`; `loader.js`, WASM (`application/wasm`) and hashed bundles return `200`; live browser flow (landing → FEN Stockfish analysis → Chess.com username lookup via CORS API → PGN upload → full review → review page) passes with zero console/page errors.
 - **https://knightscope.nahomdereje321.workers.dev** — `/` and static paths return JSON `404` (no static assets); `/api/health` returns `200`; `/api/chesscom/*` returns `200` with CORS for `https://knightscope.pages.dev` (`MISS` then `HIT` for the Cache API); preflight `OPTIONS` returns `204`; disallowed origins get no `Access-Control-Allow-Origin`; `favicon.svg` and engine WASM are not served by the Worker.
-- **Build/tests** — `pnpm typecheck`, `pnpm test` (105 tests), `pnpm test:e2e` (20 tests against the local combined preview), `wrangler deploy --dry-run`, `pnpm deploy` (API Worker + Pages static deployment), and live post-deploy smoke tests all succeeded.
+- **Build/tests** — `pnpm typecheck`, `pnpm test` (110 tests), `pnpm test:e2e` (20 tests against the local combined preview), `wrangler deploy --dry-run`, `pnpm deploy` (API Worker + Pages static deployment), and live post-deploy smoke tests all succeeded.
 
 ### Cross-origin isolation
 
@@ -294,7 +294,7 @@ Cloudflare Pages serves COOP/COEP on every document from `public/_headers`, so p
 
 ## Testing
 
-### Unit, component, storage and Worker tests — `pnpm test` (105 tests)
+### Unit, component, storage and Worker tests — `pnpm test` (110 tests)
 
 - `tests/unit/fen-and-moves.test.ts` — strict FEN validation, castling/en passant/promotion, checkmate/stalemate, check square, UCI/PV conversion, board geometry, PGN export, Chess.com record conversion.
 - `tests/unit/pgn-parser.test.ts` — multi-game splitting, standard headers, comments/clock annotations/variations preservation, mixed valid/invalid collections, SetUp/FEN, incomplete games, malformed/duplicate headers, long games, empty input.
@@ -308,6 +308,7 @@ Cloudflare Pages serves COOP/COEP on every document from `public/_headers`, so p
 - `tests/unit/chesscom-cache.test.ts` — username cache retention, replacement when another player is searched, sessionStorage persistence and corrupted-entry handling.
 - `tests/unit/orientation.test.ts` — default bottom-side orientation for the analyzed player.
 - `tests/unit/bot-coach.test.ts` — bot strength profiles, move-sequence formatting, blunder roasts, missed-win/checkmate explanations and good-move praise.
+- `tests/unit/coach-speech.test.ts` — speech text building, browser speechSynthesis voice selection, play/stop behavior and unsupported-browser fallback.
 - `tests/worker/chesscom-api.test.ts` — health, methods/routes, player/archives/games normalization, validation, encoded path attempts, 404/429/500/502/504 mappings, headers, SSRF-resistant fixed URLs, Cache API HIT/MISS behavior, CORS preflight/allow-list/wildcard/error-response behavior.
 
 ### Browser end-to-end tests — `pnpm test:e2e` (20 tests)

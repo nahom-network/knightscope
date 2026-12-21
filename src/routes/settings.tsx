@@ -340,9 +340,15 @@ export function SettingsPage() {
                 />
                 <ToggleRow
                   title="Coach mode"
-                  description="Show plain-language lessons, questions and explanations alongside the board in the analysis workspace and full review."
+                  description="Show plain-language lessons, questions and explanations alongside the board in the analysis workspace, full review and bot play arena."
                   checked={preferences.coachMode}
                   onChange={(checked) => updatePreferences({ coachMode: checked })}
+                />
+                <ToggleRow
+                  title="Coach voice"
+                  description="Read new coach lessons and bot-game feedback aloud using your browser’s installed speech voices."
+                  checked={preferences.coachVoice}
+                  onChange={(checked) => updatePreferences({ coachVoice: checked })}
                 />
               </div>
               <button

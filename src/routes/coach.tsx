@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowUpDown,
   Bot,
+  CircleStop,
   GraduationCap,
   LoaderCircle,
   RotateCcw,
@@ -18,13 +19,49 @@ import { Chessboard, type BoardMove } from '@/components/chessboard/chessboard';
 import { EvalBar } from '@/components/evaluation/eval-bar';
 import { Button } from '@/components/ui/button';
 import { COACH_BOT_PROFILES, getCoachBotProfile } from '@/features/coach/bot-coach';
+import { buildBotCoachSpeech, isSpeechSupported, primeCoachSpeech, speakCoachText, stopCoachSpeech } from '@/features/coach/speech';
 import { useCoachGame } from '@/features/coach/use-coach-game';
 import { useSettings } from '@/features/settings/settings-context';
 import type { Orientation } from '@/lib/chess/board';
 import { cn } from '@/lib/utils';
 
-function FeedbackCard({ game }: { game: ReturnType<typeof useCoachGame> }) {
+function FeedbackCard({ game, voiceEnabled }: { game: ReturnType<typeof useCoachGame>; voiceEnabled: boolean }) {
   const feedback = game.feedback;
+  const [speaking, setSpeaking] = React.useState(false);
+  const speechSupported = React.useMemo(() => isSpeechSupported(), []);
+
+  React.useEffect(() => {
+    primeCoachSpeech();
+  }, []);
+
+  React.useEffect(() => {
+    setSpeaking(false);
+    stopCoachSpeech();
+    if (!feedback || !voiceEnabled || !speechSupported) return;
+    const timer = window.setTimeout(() => {
+      const ok = speakCoachText(buildBotCoachSpeech(feedback), { onEnd: () => setSpeaking(false) });
+      if (ok) setSpeaking(true);
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+      stopCoachSpeech();
+    };
+    // Only re-speak when a new coach verdict arrives or voice is toggled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedback?.title, feedback?.roast, feedback?.whatIf, voiceEnabled, speechSupported]);
+
+  const toggleSpeech = () => {
+    if (!feedback) return;
+    if (speaking) {
+      stopCoachSpeech();
+      setSpeaking(false);
+      return;
+    }
+    const ok = speakCoachText(buildBotCoachSpeech(feedback), { onEnd: () => setSpeaking(false) });
+    if (ok) setSpeaking(true);
+    else setSpeaking(false);
+  };
+
   if (!feedback) {
     return (
       <section className="rounded-2xl border border-dashed border-border bg-card/70 p-4 sm:p-5" aria-label="Coach feedback">
@@ -70,9 +107,26 @@ function FeedbackCard({ game }: { game: ReturnType<typeof useCoachGame> }) {
             <h2 className="mt-0.5 font-display text-[1.25rem] font-semibold leading-tight tracking-tight">{feedback.title}</h2>
           </div>
         </div>
-        <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-[0.7rem] font-bold text-foreground">
-          {feedback.evalBeforeText} → {feedback.evalAfterText}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-[0.7rem] font-bold text-foreground">
+            {feedback.evalBeforeText} → {feedback.evalAfterText}
+          </span>
+          {speechSupported ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={toggleSpeech}
+              aria-pressed={speaking}
+              className="h-8 rounded-full bg-card px-2.5 text-[0.68rem]"
+            >
+              {speaking ? <CircleStop className="size-3.5" /> : <Volume2 className="size-3.5" />}
+              {speaking ? 'Stop coach' : 'Listen to coach'}
+            </Button>
+          ) : (
+            <span className="text-[0.62rem] font-semibold text-muted-foreground">Voice unavailable in this browser</span>
+          )}
+        </div>
       </div>
 
       <p className="mt-3 text-[0.88rem] font-semibold leading-relaxed text-foreground">{feedback.roast}</p>
@@ -178,6 +232,17 @@ export function CoachPage() {
               {preferences.soundEnabled ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
               {preferences.soundEnabled ? 'Sounds on' : 'Sounds off'}
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => updatePreferences({ coachVoice: !preferences.coachVoice })}
+              aria-pressed={preferences.coachVoice}
+              className="h-9 bg-card"
+            >
+              {preferences.coachVoice ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
+              {preferences.coachVoice ? 'Coach voice on' : 'Coach voice off'}
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => game.newGame()} className="h-9 bg-card">
               <RotateCcw className="size-3.5" />
               New game
@@ -257,7 +322,7 @@ export function CoachPage() {
               )}
             </div>
 
-            <FeedbackCard game={game} />
+            <FeedbackCard game={game} voiceEnabled={preferences.coachVoice && preferences.soundEnabled} />
           </section>
 
           <aside className="min-w-0 space-y-4">

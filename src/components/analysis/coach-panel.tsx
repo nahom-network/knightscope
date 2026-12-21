@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { MoveClassIcon } from '@/components/analysis/move-class-icon';
 import { Button } from '@/components/ui/button';
 import type { CoachGameNotes, CoachLesson, CoachTone } from '@/features/coach/coach';
-import { buildCoachSpeech, isSpeechSupported, speakCoachText, stopCoachSpeech } from '@/features/coach/speech';
+import { buildCoachSpeech, isSpeechSupported, primeCoachSpeech, speakCoachText, stopCoachSpeech } from '@/features/coach/speech';
 import { cn } from '@/lib/utils';
 
 const TONE_STYLES: Record<CoachTone, { chip: string; panel: string; icon: string }> = {
@@ -38,10 +38,13 @@ const TONE_STYLES: Record<CoachTone, { chip: string; panel: string; icon: string
 export function CoachPanel({
   lesson,
   practiceHref,
+  voiceEnabled = false,
   className,
 }: {
   lesson: CoachLesson;
   practiceHref?: string;
+  /** Automatically read new lessons aloud when the user has coach voice enabled. */
+  voiceEnabled?: boolean;
   className?: string;
 }) {
   const [revealed, setRevealed] = React.useState(false);
@@ -50,11 +53,25 @@ export function CoachPanel({
   const tone = TONE_STYLES[lesson.tone];
 
   React.useEffect(() => {
+    primeCoachSpeech();
+  }, []);
+
+  React.useEffect(() => {
     setRevealed(false);
     setSpeaking(false);
     stopCoachSpeech();
-    return () => stopCoachSpeech();
-  }, [lesson.title, lesson.question]);
+    if (!voiceEnabled || !speechSupported) return;
+    const timer = window.setTimeout(() => {
+      const ok = speakCoachText(buildCoachSpeech(lesson), { onEnd: () => setSpeaking(false) });
+      if (ok) setSpeaking(true);
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+      stopCoachSpeech();
+    };
+    // Re-speak when the selected move or the lesson message changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson.title, lesson.summary, lesson.question, voiceEnabled, speechSupported]);
 
   const hasAnswer = Boolean(lesson.answer);
 
@@ -68,6 +85,7 @@ export function CoachPanel({
       onEnd: () => setSpeaking(false),
     });
     if (ok) setSpeaking(true);
+    else setSpeaking(false);
   };
 
   return (
@@ -95,7 +113,7 @@ export function CoachPanel({
         <span className="rounded-full border border-border/70 bg-card/80 px-2.5 py-0.5 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
           {lesson.concept}
         </span>
-        {speechSupported && (
+        {speechSupported ? (
           <Button
             type="button"
             variant="outline"
@@ -107,6 +125,8 @@ export function CoachPanel({
             {speaking ? <CircleStop className="size-3.5" /> : <Volume2 className="size-3.5" />}
             {speaking ? 'Stop coach' : 'Listen to coach'}
           </Button>
+        ) : (
+          <span className="text-[0.62rem] font-semibold text-muted-foreground">Voice unavailable in this browser</span>
         )}
       </div>
 

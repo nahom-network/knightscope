@@ -689,7 +689,13 @@ export function ReviewPage() {
 
             {/* Details: insight + move list */}
             <div className="order-3 min-w-0 space-y-4 lg:order-none lg:col-start-1 lg:row-start-2">
-              {preferences.coachMode && <CoachPanel lesson={coachLesson} practiceHref={`/practice/${game.id}`} />}
+              {preferences.coachMode && (
+                <CoachPanel
+                  lesson={coachLesson}
+                  practiceHref={`/practice/${game.id}`}
+                  voiceEnabled={preferences.coachVoice && preferences.soundEnabled}
+                />
+              )}
               <MoveInsightCard move={selectedMove} ply={selectedPly} />
               <section className="rounded-[1.5rem] border border-border/80 bg-card p-3 shadow-soft sm:p-4" aria-label="Move list">
                 <div className="mb-2 flex items-center justify-between gap-2 px-1">

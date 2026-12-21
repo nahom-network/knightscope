@@ -18,6 +18,7 @@ export interface Preferences {
   playbackSpeed: number;
   soundEnabled: boolean;
   coachMode: boolean;
+  coachVoice: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -28,6 +29,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   playbackSpeed: DEFAULT_PLAYBACK_SPEED,
   soundEnabled: true,
   coachMode: false,
+  coachVoice: true,
 };
 
 const STORAGE_KEY = 'knightscope:settings:v1';
@@ -74,6 +76,7 @@ function sanitizePreferences(input: Partial<Preferences> | undefined): Preferenc
     playbackSpeed: sanitizePlaybackSpeed(merged.playbackSpeed),
     soundEnabled: merged.soundEnabled !== false,
     coachMode: Boolean(merged.coachMode),
+    coachVoice: merged.coachVoice !== false,
   };
 }
 
