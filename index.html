@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4efe5" />
+    <meta name="description" content="KnightScope analyzes your Chess.com games and PGN files with Stockfish WASM running entirely in your browser. Private by design." />
+    <meta property="og:title" content="KnightScope — Understand every move. Improve every game." />
+    <meta property="og:description" content="Private, browser-powered chess analysis with real Stockfish 19 WebAssembly. Import Chess.com games, PGN files or FEN positions." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>KnightScope — Understand every move. Improve every game.</title>
+    <script src="/theme-init.js"></script>
+    <style>
+      /* First-paint application loader — visible before JS/CSS bundles finish downloading. */
+      .ks-loader {
+        position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+        padding: 24px; overflow: hidden; color: #17251f; font-family: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(60% 55% at 74% 16%, rgba(23, 105, 76, 0.14), transparent 70%),
+          radial-gradient(45% 42% at 18% 88%, rgba(184, 137, 60, 0.14), transparent 70%),
+          #f4efe5;
+      }
+      .ks-loader::before {
+        content: ""; position: absolute; inset: 0; opacity: 0.55;
+        background-image: linear-gradient(to right, rgba(23, 37, 31, 0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(23, 37, 31, 0.055) 1px, transparent 1px);
+        background-size: 44px 44px;
+        -webkit-mask-image: radial-gradient(circle at 50% 48%, #000 0%, transparent 72%);
+        mask-image: radial-gradient(circle at 50% 48%, #000 0%, transparent 72%);
+      }
+      html.dark .ks-loader {
+        color: #edf0e8;
+        background:
+          radial-gradient(60% 55% at 74% 16%, rgba(88, 199, 155, 0.12), transparent 70%),
+          radial-gradient(45% 42% at 18% 88%, rgba(212, 171, 98, 0.1), transparent 70%),
+          #0c1310;
+      }
+      html.dark .ks-loader::before {
+        background-image: linear-gradient(to right, rgba(237, 240, 232, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(237, 240, 232, 0.05) 1px, transparent 1px);
+      }
+      .ks-loader-card { position: relative; display: flex; flex-direction: column; align-items: center; max-width: 360px; text-align: center; }
+      .ks-loader-mark {
+        display: flex; align-items: center; justify-content: center; width: 78px; height: 78px; border-radius: 22px;
+        color: #f6f1e6; background: #17694c;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 26px 50px -20px rgba(23, 105, 76, 0.72);
+        animation: ks-float 2.4s ease-in-out infinite;
+      }
+      html.dark .ks-loader-mark { background: #1f7d5b; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 26px 50px -20px rgba(31, 125, 91, 0.8); }
+      .ks-loader-mark svg { width: 78%; height: 78%; }
+      .ks-loader-word { margin-top: 20px; font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+      .ks-loader-word span { color: #17694c; }
+      html.dark .ks-loader-word span { color: #58c79b; }
+      .ks-loader-word i { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 999px; background: #b8893c; vertical-align: 12px; }
+      .ks-loader-bar { position: relative; width: 196px; height: 3px; margin-top: 24px; overflow: hidden; border-radius: 999px; background: rgba(23, 37, 31, 0.13); }
+      html.dark .ks-loader-bar { background: rgba(255, 255, 255, 0.13); }
+      .ks-loader-bar span { position: absolute; top: 0; bottom: 0; left: 0; width: 42%; border-radius: 999px; background: linear-gradient(90deg, #17694c, #b8893c); animation: ks-slide 1.35s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+      html.dark .ks-loader-bar span { background: linear-gradient(90deg, #3aa87e, #e0b76a); }
+      .ks-loader-status { margin: 14px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; color: #4d5c55; }
+      html.dark .ks-loader-status { color: #a9b9af; }
+      .ks-loader-note { margin: 10px 0 0; max-width: 286px; font-size: 11.5px; line-height: 1.6; color: #78847e; }
+      html.dark .ks-loader-note { color: #7f9388; }
+      .ks-loader-slow { margin: 16px 0 0; padding: 10px 12px; border: 1px solid rgba(179, 63, 52, 0.25); border-radius: 14px; background: rgba(179, 63, 52, 0.07); font-size: 12.5px; line-height: 1.55; color: #8b3c33; }
+      html.dark .ks-loader-slow { border-color: rgba(214, 91, 79, 0.32); background: rgba(214, 91, 79, 0.1); color: #f2b7b0; }
+      .ks-loader-slow[hidden] { display: none; }
+      .ks-loader-reload { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 0; border-radius: 999px; background: #17694c; color: #f7f3e9; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+      html.dark .ks-loader-reload { background: #58c79b; color: #07140e; }
+      .ks-loader-reload:hover { filter: brightness(1.08); }
+      .ks-loader-reload:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+      .ks-loader-noscript { max-width: 300px; margin-top: 16px; font-size: 12px; line-height: 1.6; color: #8b3c33; }
+      @keyframes ks-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+      @keyframes ks-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+      @media (prefers-reduced-motion: reduce) {
+        .ks-loader-mark { animation: none; }
+        .ks-loader-bar span { width: 100%; opacity: 0.7; animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="initial-loader" class="ks-loader" role="status" aria-live="polite" aria-label="Loading KnightScope">
+        <div class="ks-loader-card">
+          <div class="ks-loader-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M28.6 29.6H10.9c0-5.9 3.1-9.4 7.8-11.9l-3-3.3.9-5.7 5.5 2.2 2.6-4.7 3 6.3-1.1 4.7c4 1.1 6.2 4.6 6.4 8.4l-2.3 1.7c.5.8.9 1.2 1.4 1.8-1.3.7-3 .6-4.1.3l.6.2Z" fill="currentColor"/>
+              <circle cx="22.2" cy="13.2" r="1.05" fill="#17694c"/>
+              <path d="M8.5 32.2h21" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ks-loader-word">Knight<span>Scope</span><i aria-hidden="true"></i></div>
+          <div class="ks-loader-bar" aria-hidden="true"><span></span></div>
+          <p class="ks-loader-status" id="ks-loader-status">Setting up the board…</p>
+          <p class="ks-loader-note">Loading the interface. Stockfish and your saved games stay on this device.</p>
+          <div class="ks-loader-slow" id="ks-loader-slow" hidden>
+            <span id="ks-loader-slow-text">This is taking longer than expected. Check your connection and try again.</span><br />
+            <button type="button" class="ks-loader-reload" id="ks-loader-reload">Reload page</button>
+          </div>
+          <noscript>
+            <p class="ks-loader-noscript">KnightScope runs its chess engine entirely in your browser and needs JavaScript. Enable JavaScript, then reload this page.</p>
+          </noscript>
+        </div>
+      </div>
+    </div>
+    <script src="/loader.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

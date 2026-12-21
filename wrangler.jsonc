@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Production API Worker only. Static frontend assets live on Cloudflare Pages.
+  "name": "knightscope",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://knightscope.pages.dev,https://*.knightscope.pages.dev"
+  }
+}
